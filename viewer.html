@@ -1,0 +1,1039 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Archive</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;500&family=Outfit:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --ink: #1a1a1e; --ink2: #3d3d45; --ink3: #7a7a88;
+  --paper: #f5f2ec; --paper2: #eeeae1; --paper3: #e5e0d5;
+  --rule: #d8d3c8; --gold: #b8860b; --gold-bg: rgba(184,134,11,0.09);
+  --debug-bg: #1a1a2e; --debug-text: #a8d8a8; --debug-key: #7ec8e3;
+  --shadow: 0 1px 4px rgba(0,0,0,0.08), 0 4px 16px rgba(0,0,0,0.04);
+}
+html, body { height: 100%; font-family: 'Outfit', sans-serif; background: var(--paper); color: var(--ink); }
+#app { display: flex; height: 100vh; overflow: hidden; }
+
+/* ── Sidebar ── */
+#sidebar { width: 320px; min-width: 320px; background: var(--paper2); border-right: 1px solid var(--rule); display: flex; flex-direction: column; overflow: hidden; }
+#sidebar-top { padding: 18px 20px 14px; border-bottom: 1px solid var(--rule); flex-shrink: 0; }
+#brand { display: flex; align-items: baseline; gap: 8px; margin-bottom: 12px; }
+#brand h1 { font-family: 'Lora', serif; font-size: 1.2rem; font-weight: 600; color: var(--ink); }
+#brand .tag { font-family: 'JetBrains Mono', monospace; font-size: 0.62rem; color: var(--ink3); background: var(--paper3); border: 1px solid var(--rule); padding: 2px 6px; border-radius: 3px; }
+#tabs { display: flex; margin-bottom: 12px; border: 1px solid var(--rule); border-radius: 7px; overflow: hidden; }
+.tab-btn { flex: 1; padding: 6px 8px; font-family: 'Outfit', sans-serif; font-size: 0.75rem; font-weight: 500; background: var(--paper3); border: none; cursor: pointer; color: var(--ink3); transition: background 0.15s, color 0.15s; border-right: 1px solid var(--rule); }
+.tab-btn:last-child { border-right: none; }
+.tab-btn.active { background: var(--paper); color: var(--gold); font-weight: 600; }
+.tab-btn:hover:not(.active) { background: var(--paper); color: var(--ink2); }
+#search-wrap { position: relative; }
+#search-icon { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); width: 13px; height: 13px; pointer-events: none; color: var(--ink3); }
+#search { width: 100%; background: var(--paper); border: 1px solid var(--rule); border-radius: 7px; padding: 7px 12px 7px 30px; font-family: 'Outfit', sans-serif; font-size: 0.82rem; color: var(--ink); outline: none; transition: border-color 0.15s; }
+#search:focus { border-color: var(--gold); }
+#search::placeholder { color: var(--ink3); }
+
+/* ── Panels ── */
+#panel-chats, #panel-projects, #panel-search { flex: 1; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--rule) transparent; }
+
+/* ── Search results panel ── */
+.search-result { padding: 10px 20px; border-bottom: 1px solid var(--rule); cursor: pointer; border-left: 3px solid transparent; transition: background 0.1s, border-color 0.12s; }
+.search-result:hover { background: var(--paper3); }
+.search-result.active { border-left-color: var(--gold); background: #fdf9f0; }
+.search-result-title { font-size: 0.82rem; font-weight: 500; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-bottom: 3px; }
+.search-result-meta { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin-bottom: 4px; }
+.search-match { font-family: 'Lora', serif; font-size: 0.78rem; line-height: 1.5; color: var(--ink3); white-space: pre-wrap; word-break: break-word; margin-top: 3px; border-left: 2px solid var(--rule); padding-left: 8px; }
+.search-match + .search-match { margin-top: 6px; }
+.search-match-role { font-family: 'JetBrains Mono', monospace; font-size: 0.58rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; display: block; margin-bottom: 2px; }
+.search-match-role.user { color: var(--gold); }
+.search-match-role.assistant { color: var(--ink2); }
+.search-match em { font-style: normal; background: rgba(184,134,11,0.22); border-radius: 2px; padding: 0 1px; color: var(--ink); }
+.search-match em a { color: inherit; text-decoration: none; cursor: pointer; }
+.search-match em a:hover { text-decoration: underline; }
+mark.search-hl { background: rgba(184,134,11,0.32); border-radius: 2px; padding: 0 1px; color: var(--ink); transition: background 6s ease-out; }
+mark.search-hl.fade { background: transparent; }
+.search-empty { padding: 28px 20px; text-align: center; font-size: 0.82rem; color: var(--ink3); font-family: 'Lora', serif; font-style: italic; }
+
+/* ── Chats list ── */
+.conv-item { padding: 10px 20px; cursor: pointer; border-left: 3px solid transparent; border-bottom: 1px solid var(--rule); transition: background 0.1s, border-color 0.12s; }
+.conv-item:last-child { border-bottom: none; }
+.conv-item:hover { background: var(--paper3); }
+.conv-item.active { border-left-color: var(--gold); background: #fdf9f0; }
+.conv-title { font-size: 0.82rem; font-weight: 500; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-bottom: 3px; }
+.conv-meta { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.conv-date, .conv-count { font-family: 'JetBrains Mono', monospace; font-size: 0.62rem; color: var(--ink3); }
+.conv-model { font-size: 0.62rem; color: var(--gold); background: var(--gold-bg); padding: 1px 5px; border-radius: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 110px; }
+.conv-project-tag { font-size: 0.62rem; color: var(--ink3); background: var(--paper3); border: 1px solid var(--rule); padding: 1px 5px; border-radius: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 110px; cursor: pointer; transition: background 0.12s, color 0.12s; }
+.conv-project-tag:hover { background: var(--gold-bg); color: var(--gold); border-color: var(--gold); }
+
+/* ── Projects panel ── */
+/* Top level: list of all projects */
+.project-row { padding: 11px 20px; cursor: pointer; border-bottom: 1px solid var(--rule); transition: background 0.1s; border-left: 3px solid transparent; }
+.project-row:hover { background: var(--paper3); }
+.project-row.open { border-left-color: var(--gold); background: #fdf9f0; }
+.project-row-name { font-size: 0.84rem; font-weight: 500; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.project-row-meta { display: flex; gap: 8px; align-items: center; margin-top: 2px; }
+.project-row-count { font-family: 'JetBrains Mono', monospace; font-size: 0.62rem; color: var(--gold); }
+.project-row-id { font-family: 'JetBrains Mono', monospace; font-size: 0.58rem; color: var(--ink3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 160px; }
+
+/* Project drill-down: conversations inside a project */
+.project-conv-section { border-bottom: 1px solid var(--rule); }
+.project-conv-header { display: flex; align-items: center; gap: 8px; padding: 8px 20px 8px 16px; background: var(--paper3); border-bottom: 1px solid var(--rule); cursor: pointer; position: sticky; top: 0; z-index: 1; }
+.project-conv-back { font-size: 0.75rem; color: var(--gold); font-weight: 600; background: none; border: none; cursor: pointer; padding: 0; font-family: 'Outfit', sans-serif; }
+.project-conv-title { font-family: 'Lora', serif; font-size: 0.88rem; font-weight: 600; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 1; }
+/* Conversations within the project are just .conv-item styled the same */
+
+/* ── Sidebar footer ── */
+#list-footer { padding: 8px 20px; border-top: 1px solid var(--rule); font-family: 'JetBrains Mono', monospace; font-size: 0.62rem; color: var(--ink3); flex-shrink: 0; }
+
+/* ── Main panel ── */
+#main { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+#conv-header { padding: 16px 28px 14px; border-bottom: 1px solid var(--rule); background: var(--paper); display: none; flex-direction: column; gap: 4px; flex-shrink: 0; }
+#conv-header-title { font-family: 'Lora', serif; font-size: 1.15rem; font-weight: 600; color: var(--ink); line-height: 1.3; }
+#conv-header-meta { display: flex; gap: 14px; align-items: center; font-family: 'JetBrains Mono', monospace; font-size: 0.62rem; color: var(--ink3); flex-wrap: wrap; }
+.header-project-link { color: var(--gold); font-weight: 500; cursor: pointer; text-decoration: none; }
+.header-project-link:hover { text-decoration: underline; }
+#conv-debug { margin: 0 28px 0; }
+#messages { flex: 1; overflow-y: auto; padding: 24px 28px; scrollbar-width: thin; scrollbar-color: var(--rule) transparent; }
+
+/* ── Messages ── */
+.msg-wrap { display: flex; gap: 14px; padding: 16px 0; border-bottom: 1px solid var(--rule); animation: msgIn 0.2s ease both; }
+.msg-wrap:last-child { border-bottom: none; }
+@keyframes msgIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: none; } }
+.msg-gutter { min-width: 44px; padding-top: 2px; }
+.msg-avatar { width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-family: 'JetBrains Mono', monospace; font-size: 0.6rem; font-weight: 600; }
+.msg-avatar.user { background: var(--gold); color: #fff; }
+.msg-avatar.assistant { background: var(--ink2); color: var(--paper); }
+.msg-body { flex: 1; min-width: 0; }
+.msg-role-line { display: flex; align-items: baseline; gap: 8px; margin-bottom: 7px; }
+.msg-role { font-family: 'JetBrains Mono', monospace; font-size: 0.62rem; font-weight: 600; letter-spacing: 0.07em; text-transform: uppercase; }
+.msg-role.user { color: var(--gold); }
+.msg-role.assistant { color: var(--ink2); }
+.msg-time { font-family: 'JetBrains Mono', monospace; font-size: 0.58rem; color: var(--ink3); }
+.msg-text { font-family: 'Lora', serif; font-size: 0.94rem; line-height: 1.75; color: var(--ink2); white-space: pre-wrap; word-break: break-word; }
+.msg-text + .msg-text { margin-top: 8px; }
+.msg-text code { font-family: 'JetBrains Mono', monospace; font-size: 0.82em; background: var(--paper3); border: 1px solid var(--rule); border-radius: 3px; padding: 1px 4px; color: var(--ink); }
+.msg-image { margin-top: 10px; }
+.msg-image img { max-width: 100%; max-height: 480px; border-radius: 8px; border: 1px solid var(--rule); box-shadow: var(--shadow); display: block; cursor: zoom-in; transition: opacity 0.15s; }
+.msg-image img:hover { opacity: 0.88; }
+.msg-image-missing { display: inline-flex; align-items: center; gap: 6px; font-family: 'JetBrains Mono', monospace; font-size: 0.7rem; color: var(--ink3); background: var(--paper3); border: 1px dashed var(--rule); padding: 7px 11px; border-radius: 6px; margin-top: 10px; }
+.dalle-wrap { margin-top: 12px; }
+.dalle-img-container img { max-width: 100%; max-height: 480px; border-radius: 8px; border: 1px solid var(--rule); box-shadow: var(--shadow); display: block; cursor: zoom-in; transition: opacity 0.15s; }
+.dalle-img-container img:hover { opacity: 0.88; }
+.dalle-label { margin-top: 6px; display: flex; flex-direction: column; gap: 3px; }
+.dalle-title { font-family: 'JetBrains Mono', monospace; font-size: 0.65rem; color: var(--gold); font-weight: 500; }
+.dalle-prompt-toggle { font-family: 'JetBrains Mono', monospace; font-size: 0.62rem; color: var(--gold); cursor: pointer; background: none; border: none; padding: 0; text-decoration: underline; }
+.dalle-prompt-text { font-family: 'Outfit', sans-serif; font-size: 0.8rem; color: var(--ink3); font-style: italic; line-height: 1.45; margin-top: 4px; background: var(--paper3); border-left: 2px solid var(--gold); padding: 6px 10px; border-radius: 0 4px 4px 0; white-space: pre-wrap; }
+.msg-audio { display: inline-flex; align-items: center; gap: 8px; font-family: 'Outfit', sans-serif; font-size: 0.8rem; font-style: italic; color: var(--ink3); background: var(--paper3); border: 1px solid var(--rule); padding: 5px 10px; border-radius: 6px; margin-top: 6px; }
+.debug-panel { margin-top: 10px; background: var(--debug-bg); border-radius: 6px; overflow: hidden; }
+.debug-header { display: flex; align-items: center; justify-content: space-between; padding: 6px 10px; background: rgba(255,255,255,0.05); cursor: pointer; }
+.debug-header-label { font-family: 'JetBrains Mono', monospace; font-size: 0.62rem; color: #aaa; }
+.debug-header-toggle { font-family: 'JetBrains Mono', monospace; font-size: 0.6rem; color: #666; }
+.debug-body { padding: 8px 10px; display: none; }
+.debug-body.open { display: block; }
+.debug-row { display: flex; gap: 8px; margin-bottom: 4px; font-family: 'JetBrains Mono', monospace; font-size: 0.68rem; line-height: 1.5; }
+.debug-key { color: var(--debug-key); flex-shrink: 0; min-width: 160px; }
+.debug-val { color: var(--debug-text); word-break: break-all; white-space: pre-wrap; }
+
+/* ── Empty / loading ── */
+#empty { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 40px; }
+.empty-icon { font-size: 3rem; opacity: 0.18; }
+.empty-title { font-family: 'Lora', serif; font-size: 1.1rem; color: var(--ink3); font-style: italic; }
+.empty-sub { font-size: 0.82rem; color: var(--ink3); text-align: center; max-width: 280px; }
+.loading { display: flex; align-items: center; justify-content: center; padding: 40px; color: var(--ink3); font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; gap: 10px; }
+.spinner { width: 14px; height: 14px; border: 2px solid var(--rule); border-top-color: var(--gold); border-radius: 50%; animation: spin 0.7s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ── Stats bar ── */
+#stats-bar { display: flex; border-top: 1px solid var(--rule); background: var(--paper2); flex-shrink: 0; }
+.stat-item { flex: 1; padding: 9px 12px; text-align: center; border-right: 1px solid var(--rule); }
+.stat-item:last-child { border-right: none; }
+.stat-val { font-family: 'JetBrains Mono', monospace; font-size: 0.88rem; font-weight: 500; color: var(--ink); display: block; }
+.stat-label { font-size: 0.6rem; color: var(--ink3); display: block; text-transform: uppercase; letter-spacing: 0.05em; }
+
+/* ── Lightbox ── */
+#lightbox { display: none; position: fixed; inset: 0; background: rgba(10,10,12,0.93); z-index: 100; align-items: center; justify-content: center; cursor: zoom-out; }
+#lightbox.open { display: flex; }
+#lightbox img { max-width: 90vw; max-height: 90vh; border-radius: 8px; box-shadow: 0 8px 48px rgba(0,0,0,0.6); }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="sidebar">
+    <div id="sidebar-top">
+      <div id="brand">
+        <h1>Archive</h1>
+        <span class="tag" id="conv-count-tag">loading…</span>
+      </div>
+      <div id="tabs">
+        <button class="tab-btn active" id="tab-chats"    onclick="navigate({tab:'chats'})">Chats</button>
+        <button class="tab-btn"        id="tab-projects" onclick="navigate({tab:'projects'})">Projects</button>
+        <button class="tab-btn"        id="tab-search"   onclick="navigate({tab:'search'})">Results</button>
+      </div>
+      <div id="search-wrap">
+        <svg id="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+        </svg>
+        <input id="search" type="text" placeholder="Search conversations…" autocomplete="off">
+      </div>
+    </div>
+    <div id="panel-chats"><div id="conv-list"></div></div>
+    <div id="panel-projects" style="display:none"></div>
+    <div id="panel-search"   style="display:none"></div>
+    <div id="list-footer"></div>
+  </div>
+
+  <div id="main">
+    <div id="conv-header">
+      <div id="conv-header-title"></div>
+      <div id="conv-header-meta"></div>
+    </div>
+    <div id="conv-debug"></div>
+    <div id="messages">
+      <div id="empty">
+        <div class="empty-icon">◉</div>
+        <div class="empty-title">Your conversations</div>
+        <div class="empty-sub">Select a thread from the left to begin reading.</div>
+      </div>
+    </div>
+    <div id="stats-bar">
+      <div class="stat-item"><span class="stat-val" id="s-convs">—</span><span class="stat-label">Chats</span></div>
+      <div class="stat-item"><span class="stat-val" id="s-projects">—</span><span class="stat-label">Projects</span></div>
+      <div class="stat-item"><span class="stat-val" id="s-msgs">—</span><span class="stat-label">Messages</span></div>
+      <div class="stat-item"><span class="stat-val" id="s-words">—</span><span class="stat-label">Words</span></div>
+      <div class="stat-item"><span class="stat-val" id="s-range">—</span><span class="stat-label">Date Range</span></div>
+    </div>
+  </div>
+</div>
+<div id="lightbox"><img id="lightbox-img" src="" alt="Full size"></div>
+
+<script>
+/* ═══════════════════════════════════════════════════════
+   STATE
+   URL params drive everything:
+     tab=chats|projects|search
+     project=<gizmo_id>   (filters chats/search OR drills into projects tab)
+     q=<search>           (live-filter on chats/projects; search results on Enter)
+     conv=<id>            (open conversation)
+     msg=<msgIdx>         (scroll to message index within conv)
+     debug=1
+   ═══════════════════════════════════════════════════════ */
+
+var allProjects = [];
+var DEBUG       = false;
+var searchTmr   = null;
+
+/* ── URL state helpers ── */
+function getParams() {
+  var p = new URLSearchParams(window.location.search);
+  return {
+    tab:     p.get('tab')     || 'chats',
+    project: p.get('project') || '',
+    q:       p.get('q')       || '',
+    conv:    p.get('conv')    || '',
+    msg:     p.get('msg')     || '',
+    term:    p.get('term')    || '',
+    debug:   p.get('debug')   === '1',
+  };
+}
+
+function navigate(patch, pushState) {
+  var cur = getParams();
+  var next = Object.assign({}, cur, patch);
+  // Clearing project clears any drilldown too
+  if ('project' in patch && !patch.project) next.project = '';
+  var sp = new URLSearchParams();
+  if (next.tab     && next.tab !== 'chats') sp.set('tab',     next.tab);
+  if (next.project) sp.set('project', next.project);
+  if (next.q)       sp.set('q',       next.q);
+  if (next.conv)    sp.set('conv',     next.conv);
+  if (next.msg)     sp.set('msg',      next.msg);
+  if (next.term)    sp.set('term',     next.term);
+  if (next.debug)   sp.set('debug',   '1');
+  var qs = sp.toString();
+  var newUrl = window.location.pathname + (qs ? '?' + qs : '');
+  if (pushState !== false) {
+    window.history.pushState({}, '', newUrl);
+  } else {
+    window.history.replaceState({}, '', newUrl);
+  }
+  render();
+}
+
+window.addEventListener('popstate', function() { render(); });
+
+/* ── API ── */
+async function apiFetch(endpoint) {
+  var r = await fetch(endpoint);
+  if (!r.ok) throw new Error(r.statusText);
+  return r.json();
+}
+
+/* ── Init ── */
+async function init() {
+  var results = await Promise.all([apiFetch('/api/stats'), apiFetch('/api/projects')]);
+  var stats    = results[0];
+  allProjects  = results[1];
+  renderStats(stats);
+  document.getElementById('conv-count-tag').textContent = stats.conversations + ' convs';
+  // Sync search box from URL without triggering a new navigate
+  var p = getParams();
+  DEBUG = p.debug;
+  document.getElementById('search').value = p.q;
+  render();
+}
+
+/* ── Stats bar ── */
+function renderStats(s) {
+  function fmt(n) { return n >= 1000 ? (n/1000).toFixed(1) + 'k' : String(n); }
+  document.getElementById('s-convs').textContent    = fmt(s.conversations);
+  document.getElementById('s-projects').textContent = s.projects || '—';
+  document.getElementById('s-msgs').textContent     = fmt(s.messages);
+  document.getElementById('s-words').textContent    = fmt(s.words);
+  if (s.oldest && s.newest) {
+    var o = new Date(s.oldest).toLocaleDateString('en-US', {month:'short', year:'numeric'});
+    var n = new Date(s.newest).toLocaleDateString('en-US', {month:'short', year:'numeric'});
+    document.getElementById('s-range').textContent = o === n ? o : o + ' – ' + n;
+  }
+}
+
+/* ═══════════════════════════════════════════════════════
+   RENDER — called on every navigation
+   ═══════════════════════════════════════════════════════ */
+async function render() {
+  var p = getParams();
+  DEBUG = p.debug;
+
+  // Sync search input value if it differs (e.g. after popstate)
+  var searchEl = document.getElementById('search');
+  if (searchEl.value !== p.q) searchEl.value = p.q;
+
+  // Tab buttons
+  document.getElementById('tab-chats').classList.toggle('active',    p.tab === 'chats');
+  document.getElementById('tab-projects').classList.toggle('active', p.tab === 'projects');
+  document.getElementById('tab-search').classList.toggle('active',   p.tab === 'search');
+
+  // Panel visibility
+  document.getElementById('panel-chats').style.display    = p.tab === 'chats'    ? '' : 'none';
+  document.getElementById('panel-projects').style.display = p.tab === 'projects' ? 'block' : 'none';
+  document.getElementById('panel-search').style.display   = p.tab === 'search'   ? 'block' : 'none';
+
+  // Search placeholder
+  if (p.tab === 'projects') {
+    searchEl.placeholder = 'Filter projects…';
+  } else if (p.project) {
+    searchEl.placeholder = 'Search in project… (Enter to run)';
+  } else {
+    searchEl.placeholder = 'Search… (Enter to run)';
+  }
+
+  if (p.tab === 'chats') {
+    await renderChatsPanel(p);
+  } else if (p.tab === 'projects') {
+    renderProjectsPanel(p);
+  } else if (p.tab === 'search') {
+    await renderSearchPanel(p);
+  }
+}
+
+/* ── Chats panel ── */
+async function renderChatsPanel(p) {
+  var ep = '/api/conversations';
+  var params = [];
+  if (p.q)       params.push('q='       + encodeURIComponent(p.q));
+  if (p.project) params.push('project=' + encodeURIComponent(p.project));
+  if (params.length) ep += '?' + params.join('&');
+  var convs = await apiFetch(ep);
+
+  var list   = document.getElementById('conv-list');
+  var footer = document.getElementById('list-footer');
+  list.innerHTML = '';
+
+  // If filtered by project, show a breadcrumb at top
+  if (p.project) {
+    var proj = allProjects.find(function(x) { return x.id === p.project; });
+    var crumb = document.createElement('div');
+    crumb.style.cssText = 'padding:8px 20px;background:var(--gold-bg);border-bottom:1px solid var(--rule);display:flex;align-items:center;gap:8px;';
+    var backBtn = document.createElement('button');
+    backBtn.style.cssText = 'font-size:0.72rem;color:var(--gold);font-weight:600;background:none;border:none;cursor:pointer;font-family:Outfit,sans-serif;padding:0;';
+    backBtn.textContent = '← All chats';
+    backBtn.addEventListener('click', function() { navigate({project:'', q:''}); });
+    var projLabel = document.createElement('span');
+    projLabel.style.cssText = 'font-size:0.75rem;color:var(--ink2);font-family:Outfit,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;';
+    projLabel.textContent = '📁 ' + (proj ? proj.name : p.project.slice(-12));
+    crumb.appendChild(backBtn);
+    crumb.appendChild(projLabel);
+    list.appendChild(crumb);
+  }
+
+  if (!convs.length) {
+    var empty = document.createElement('div');
+    empty.style.cssText = 'padding:18px;text-align:center;font-size:0.8rem;color:var(--ink3);';
+    empty.textContent = 'No results';
+    list.appendChild(empty);
+    footer.textContent = '';
+    return;
+  }
+
+  var frag = document.createDocumentFragment();
+  for (var i = 0; i < convs.length; i++) {
+    frag.appendChild(buildConvItem(convs[i], p));
+  }
+  list.appendChild(frag);
+
+  var suffix = p.project ? ' in project' : '';
+  footer.textContent = convs.length + ' conversation' + (convs.length !== 1 ? 's' : '') + suffix;
+
+  // Open the conv from URL if present
+  if (p.conv) {
+    // Don't await — let the header render
+    openConvById(p.conv, false);
+  }
+}
+
+function buildConvItem(c, p) {
+  var el = document.createElement('div');
+  el.className = 'conv-item' + (c.id === (p && p.conv) ? ' active' : '');
+  el.dataset.id = c.id;
+
+  var date = c.updated
+    ? new Date(c.updated).toLocaleDateString('en-US', {month:'short', day:'numeric', year:'2-digit'})
+    : '';
+
+  var title = document.createElement('div');
+  title.className = 'conv-title';
+  title.textContent = (c.isStarred ? '★ ' : '') + c.title;
+
+  var meta = document.createElement('div');
+  meta.className = 'conv-meta';
+
+  if (date) { var d = document.createElement('span'); d.className='conv-date'; d.textContent=date; meta.appendChild(d); }
+  var cnt = document.createElement('span'); cnt.className='conv-count'; cnt.textContent=c.msgCount+' msgs'; meta.appendChild(cnt);
+  var mod = document.createElement('span'); mod.className='conv-model'; mod.textContent=c.model; meta.appendChild(mod);
+
+  // Project tag — only shown when NOT already in project-filtered view
+  if (c.gizmoId && !(p && p.project)) {
+    var proj     = allProjects.find(function(x) { return x.id === c.gizmoId; });
+    var projName = (proj && proj.name) || c.projectName || c.gizmoId.slice(-8);
+    var pt = document.createElement('span');
+    pt.className = 'conv-project-tag';
+    pt.textContent = '📁 ' + projName;
+    pt.title = c.gizmoId;
+    pt.addEventListener('click', function(e) {
+      e.stopPropagation();
+      navigate({project: c.gizmoId, q: ''});
+    });
+    meta.appendChild(pt);
+  }
+
+  el.appendChild(title);
+  el.appendChild(meta);
+  el.addEventListener('click', function() {
+    navigate({conv: c.id});
+  });
+  return el;
+}
+
+/* ── Projects panel ── */
+function renderProjectsPanel(p) {
+  var panel  = document.getElementById('panel-projects');
+  var footer = document.getElementById('list-footer');
+
+  // If drilling into a project, we render a header row + conv list below
+  // The project list itself is always rendered; conv section is appended after
+  panel.innerHTML = '';
+
+  var q = (p.q || '').toLowerCase();
+
+  // Filter projects by search if no project drilldown
+  var visible = allProjects;
+  if (q && !p.project) {
+    visible = allProjects.filter(function(proj) {
+      return (proj.name || '').toLowerCase().includes(q) || proj.id.includes(q);
+    });
+  }
+
+  // "No project" row
+  if (!p.project) {
+    var none = document.createElement('div');
+    none.className = 'project-row';
+    none.innerHTML = '<div class="project-row-name" style="color:var(--ink3)">— No project</div><div class="project-row-meta"><span class="project-row-count">unaffiliated chats</span></div>';
+    none.addEventListener('click', function() { navigate({tab:'chats', project:'__none__', q:''}); });
+    panel.appendChild(none);
+  }
+
+  for (var i = 0; i < visible.length; i++) {
+    (function(proj) {
+      var row = document.createElement('div');
+      row.className = 'project-row' + (p.project === proj.id ? ' open' : '');
+      row.dataset.id = proj.id;
+
+      var nameEl = document.createElement('div');
+      nameEl.className = 'project-row-name';
+      nameEl.textContent = proj.name || ('Project ' + (i+1));
+
+      var metaEl = document.createElement('div');
+      metaEl.className = 'project-row-meta';
+
+      var cntEl = document.createElement('span');
+      cntEl.className = 'project-row-count';
+      cntEl.textContent = proj.convIds.length + ' conv' + (proj.convIds.length !== 1 ? 's' : '');
+
+      var idEl = document.createElement('span');
+      idEl.className = 'project-row-id';
+      idEl.textContent = proj.id;
+
+      metaEl.appendChild(cntEl);
+      metaEl.appendChild(idEl);
+      row.appendChild(nameEl);
+      row.appendChild(metaEl);
+
+      row.addEventListener('click', function() {
+        // Open chats tab filtered to this project
+        navigate({tab: 'chats', project: proj.id, q: ''});
+      });
+      panel.appendChild(row);
+    })(visible[i]);
+  }
+
+  if (!p.project) {
+    footer.textContent = visible.length + ' project' + (visible.length !== 1 ? 's' : '');
+  }
+}
+
+/* ── Project conv list (drilldown inside Projects tab) ── */
+async function renderProjectConvs(p) {
+  var panel  = document.getElementById('panel-projects');
+  var footer = document.getElementById('list-footer');
+
+  var proj = allProjects.find(function(x) { return x.id === p.project; });
+  var projName = (proj && proj.name) ? proj.name : p.project.slice(-12);
+
+  // Section container inserted after the project list
+  var section = document.createElement('div');
+  section.className = 'project-conv-section';
+
+  // Sticky header
+  var hdr = document.createElement('div');
+  hdr.className = 'project-conv-header';
+
+  var back = document.createElement('button');
+  back.className = 'project-conv-back';
+  back.textContent = '← Projects';
+  back.addEventListener('click', function() { navigate({project:'', q:''}); });
+
+  var titleEl = document.createElement('div');
+  titleEl.className = 'project-conv-title';
+  titleEl.textContent = projName;
+
+  hdr.appendChild(back);
+  hdr.appendChild(titleEl);
+  section.appendChild(hdr);
+
+  // Load spinner
+  var loadDiv = document.createElement('div');
+  loadDiv.className = 'loading';
+  loadDiv.textContent = 'Loading';
+  var sp = document.createElement('div'); sp.className = 'spinner';
+  loadDiv.appendChild(sp);
+  section.appendChild(loadDiv);
+  panel.appendChild(section);
+
+  // Fetch
+  var ep = '/api/conversations?project=' + encodeURIComponent(p.project);
+  if (p.q) ep += '&q=' + encodeURIComponent(p.q);
+  var convs = await apiFetch(ep);
+
+  section.removeChild(loadDiv);
+
+  if (!convs.length) {
+    var empty = document.createElement('div');
+    empty.style.cssText = 'padding:16px 20px;font-size:0.8rem;color:var(--ink3);';
+    empty.textContent = 'No conversations';
+    section.appendChild(empty);
+  } else {
+    var frag = document.createDocumentFragment();
+    for (var i = 0; i < convs.length; i++) {
+      frag.appendChild(buildConvItem(convs[i], p));
+    }
+    section.appendChild(frag);
+  }
+
+  footer.textContent = convs.length + ' conversation' + (convs.length !== 1 ? 's' : '') + ' in project';
+
+  if (p.conv) openConvById(p.conv, false);
+}
+
+/* ── Search results panel ── */
+async function renderSearchPanel(p) {
+  var panel  = document.getElementById('panel-search');
+  var footer = document.getElementById('list-footer');
+  panel.innerHTML = '';
+
+  if (!p.q) {
+    panel.innerHTML = '<div class="search-empty">Type a query above and press Enter.</div>';
+    footer.textContent = '';
+    return;
+  }
+
+  // Loading
+  var loadDiv = document.createElement('div'); loadDiv.className = 'loading';
+  loadDiv.textContent = 'Searching';
+  var sp = document.createElement('div'); sp.className = 'spinner'; loadDiv.appendChild(sp);
+  panel.appendChild(loadDiv);
+
+  var ep = '/api/search?q=' + encodeURIComponent(p.q);
+  if (p.project) ep += '&project=' + encodeURIComponent(p.project);
+  var data = await apiFetch(ep);
+  panel.innerHTML = '';
+
+  if (!data.results.length) {
+    panel.innerHTML = '<div class="search-empty">No results for \u201c' + esc(p.q) + '\u201d.</div>';
+    footer.textContent = '0 results';
+    return;
+  }
+
+  var terms = p.q.toLowerCase().split(/\s+/).filter(Boolean);
+
+  function highlightSnippet(text, convId, msgIdx, gizmoId) {
+    var out = esc(text);
+    for (var i = 0; i < terms.length; i++) {
+      var re = new RegExp('(' + escRe(esc(terms[i])) + ')', 'gi');
+      if (convId !== undefined) {
+        // Each matched term becomes a link that opens the conv at that message + highlights that term
+        var href = '?tab=chats&conv=' + encodeURIComponent(convId)
+                 + '&msg=' + msgIdx
+                 + '&term=' + encodeURIComponent(terms[i])
+                 + (gizmoId ? '&project=' + encodeURIComponent(gizmoId) : '');
+        out = out.replace(re, '<em><a href="' + href + '" data-conv="' + esc(convId) + '" data-msg="' + msgIdx + '" data-term="' + esc(terms[i]) + '" data-proj="' + esc(gizmoId || '') + '">$1</a></em>');
+      } else {
+        out = out.replace(re, '<em>$1</em>');
+      }
+    }
+    return out;
+  }
+
+  var activeConvId = p.conv;
+
+  var frag = document.createDocumentFragment();
+  for (var ri = 0; ri < data.results.length; ri++) {
+    (function(r) {
+      var el = document.createElement('div');
+      el.className = 'search-result' + (r.id === activeConvId ? ' active' : '');
+      el.dataset.id = r.id;
+
+      // Title row
+      var titleEl = document.createElement('div');
+      titleEl.className = 'search-result-title';
+      titleEl.textContent = (r.titleMatch ? '\u2728 ' : '') + r.title;
+
+      // Meta row
+      var metaEl = document.createElement('div');
+      metaEl.className = 'search-result-meta';
+      if (r.updated) {
+        var d = document.createElement('span'); d.className = 'conv-date';
+        d.textContent = new Date(r.updated).toLocaleDateString('en-US', {month:'short', day:'numeric', year:'2-digit'});
+        metaEl.appendChild(d);
+      }
+      var cnt = document.createElement('span'); cnt.className = 'conv-count';
+      cnt.textContent = r.totalMatches + ' match' + (r.totalMatches !== 1 ? 'es' : '');
+      metaEl.appendChild(cnt);
+      var mod = document.createElement('span'); mod.className = 'conv-model'; mod.textContent = r.model;
+      metaEl.appendChild(mod);
+      if (r.gizmoId) {
+        var pt = document.createElement('span'); pt.className = 'conv-project-tag';
+        pt.textContent = '\uD83D\uDCC1 ' + (r.projectName || r.gizmoId.slice(-8));
+        metaEl.appendChild(pt);
+      }
+
+      el.appendChild(titleEl);
+      el.appendChild(metaEl);
+
+      // Per-message match snippets — each is its own clickable row
+      for (var mi = 0; mi < r.matches.length; mi++) {
+        (function(match) {
+          var matchDiv = document.createElement('div');
+          matchDiv.className = 'search-match';
+          matchDiv.style.cursor = 'pointer';
+
+          var roleSpan = document.createElement('span');
+          roleSpan.className = 'search-match-role ' + match.role;
+          roleSpan.textContent = match.role === 'user' ? 'You' : 'ChatGPT';
+          matchDiv.appendChild(roleSpan);
+
+          var snippetSpan = document.createElement('span');
+          // Build snippet with each <em> as a clickable anchor
+          snippetSpan.innerHTML = highlightSnippet(match.snippet, r.id, match.msgIdx, r.gizmoId);
+          // Attach delegated click — plain span text opens at this message
+          matchDiv.addEventListener('click', function(e) {
+            if (e.target.tagName === 'A') return; // let the <a> handle it
+            e.stopPropagation();
+            navigate({tab: 'chats', conv: r.id, msg: String(match.msgIdx), term: '', project: r.gizmoId || '', q: ''});
+          });
+          matchDiv.appendChild(snippetSpan);
+          el.appendChild(matchDiv);
+        })(r.matches[mi]);
+      }
+
+      // Clicking the title/meta area opens the conv (first match position)
+      el.addEventListener('click', function() {
+        var firstIdx = r.matches.length ? String(r.matches[0].msgIdx) : '';
+        navigate({tab: 'chats', conv: r.id, msg: firstIdx, project: r.gizmoId || '', q: ''});
+      });
+
+      frag.appendChild(el);
+    })(data.results[ri]);
+  }
+  panel.appendChild(frag);
+
+  // Delegated click for term-anchor links inside snippets
+  panel.addEventListener('click', function(e) {
+    var a = e.target.closest('a[data-conv]');
+    if (!a) return;
+    e.preventDefault();
+    navigate({
+      tab: 'chats',
+      conv: a.dataset.conv,
+      msg:  a.dataset.msg,
+      term: a.dataset.term,
+      project: a.dataset.proj || '',
+      q: ''
+    });
+  });
+
+  footer.textContent = data.results.length + ' result' + (data.results.length !== 1 ? 's' : '')
+    + ' for \u201c' + p.q + '\u201d';
+}
+
+function escRe(s) { return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
+
+/* ── Search input ── */
+document.getElementById('search').addEventListener('input', function() {
+  var p = getParams();
+  // On search tab, don't live-update (wait for Enter)
+  if (p.tab === 'search') return;
+  clearTimeout(searchTmr);
+  var val = this.value;
+  searchTmr = setTimeout(function() {
+    navigate({q: val}, false);
+  }, 200);
+});
+
+document.getElementById('search').addEventListener('keydown', function(e) {
+  if (e.key !== 'Enter') return;
+  e.preventDefault();
+  var val = this.value.trim();
+  if (!val) return;
+  // Navigate to search tab with this query
+  navigate({tab: 'search', q: val, conv: '', msg: ''});
+});
+
+/* ═══════════════════════════════════════════════════════
+   CONVERSATION VIEW
+   ═══════════════════════════════════════════════════════ */
+async function openConvById(id, push) {
+  // Mark active in whichever list is visible
+  document.querySelectorAll('.conv-item').forEach(function(el) {
+    el.classList.toggle('active', el.dataset.id === id);
+  });
+
+  var container = document.getElementById('messages');
+  container.innerHTML = '';
+  var loadDiv = document.createElement('div');
+  loadDiv.className = 'loading';
+  loadDiv.textContent = 'Loading';
+  var sp = document.createElement('div'); sp.className = 'spinner';
+  loadDiv.appendChild(sp);
+  container.appendChild(loadDiv);
+  document.getElementById('conv-debug').innerHTML = '';
+
+  if (push !== false) navigate({conv: id});
+
+  var endpoint = '/api/conversation/' + encodeURIComponent(id) + (DEBUG ? '?debug=1' : '');
+  var conv = await apiFetch(endpoint);
+
+  // Header
+  var hdr = document.getElementById('conv-header');
+  hdr.style.display = 'flex';
+  document.getElementById('conv-header-title').textContent = conv.title;
+
+  var meta = document.getElementById('conv-header-meta');
+  meta.innerHTML = '';
+  if (conv.updated) {
+    var ds = document.createElement('span');
+    ds.textContent = new Date(conv.updated).toLocaleString('en-US', {month:'long', day:'numeric', year:'numeric', hour:'2-digit', minute:'2-digit'});
+    meta.appendChild(ds);
+  }
+  if (conv.gizmoId) {
+    var projName = conv.projectName || (allProjects.find(function(x){return x.id===conv.gizmoId;}) || {}).name || conv.gizmoId.slice(-12);
+    var pl = document.createElement('a');
+    pl.className = 'header-project-link';
+    pl.textContent = '📁 ' + projName;
+    pl.href = '?tab=projects&project=' + encodeURIComponent(conv.gizmoId);
+    pl.addEventListener('click', function(e) {
+      e.preventDefault();
+      navigate({tab:'projects', project: conv.gizmoId, q:''});
+    });
+    meta.appendChild(pl);
+  }
+  var ms = document.createElement('span'); ms.textContent = conv.model; meta.appendChild(ms);
+  var cs = document.createElement('span'); cs.textContent = conv.msgs.length + ' messages'; meta.appendChild(cs);
+
+  if (DEBUG && conv.debugConvKeys && Object.keys(conv.debugConvKeys).length) {
+    var dbgConv = document.createElement('div');
+    dbgConv.className = 'debug-panel';
+    dbgConv.innerHTML = buildDebugHTML('Conversation metadata', conv.debugConvKeys, true);
+    document.getElementById('conv-debug').appendChild(dbgConv);
+    hookDebugToggle(dbgConv);
+  }
+
+  container.innerHTML = '';
+  for (var i = 0; i < conv.msgs.length; i++) {
+    container.appendChild(buildMessage(conv.msgs[i], i));
+  }
+
+  // Scroll to specific message and optionally highlight search term
+  var pp        = getParams();
+  var targetMsg = parseInt(pp.msg, 10);
+  var searchTerm = (pp.term || '').trim().toLowerCase();
+
+  if (!isNaN(targetMsg) && targetMsg >= 0) {
+    var msgEls = container.querySelectorAll('.msg-wrap');
+    var targetEl = msgEls[targetMsg] || null;
+
+    setTimeout(function() {
+      if (!targetEl) { container.scrollTop = 0; return; }
+
+      if (searchTerm) {
+        // Walk text nodes inside the target message, wrap matches in <mark>
+        var marks = wrapTextMatches(targetEl, searchTerm);
+        if (marks.length) {
+          // Scroll the first mark into view
+          marks[0].scrollIntoView({behavior: 'smooth', block: 'center'});
+          // After a tick, start 7-second fade-out
+          setTimeout(function() {
+            for (var mi = 0; mi < marks.length; mi++) marks[mi].classList.add('fade');
+            // After transition, unwrap
+            setTimeout(function() {
+              for (var mi = 0; mi < marks.length; mi++) unwrapMark(marks[mi]);
+            }, 7000);
+          }, 150);
+          return;
+        }
+      }
+      // Fallback: just scroll to the message with a brief bg flash
+      targetEl.scrollIntoView({behavior: 'smooth', block: 'start'});
+      targetEl.style.transition = 'background 0.1s';
+      targetEl.style.background = 'rgba(184,134,11,0.12)';
+      setTimeout(function() { targetEl.style.background = ''; }, 1500);
+    }, 80);
+  } else {
+    container.scrollTop = 0;
+  }
+}
+
+/* ── Text-node term highlighter ── */
+function wrapTextMatches(root, term) {
+  var marks = [];
+  var re = new RegExp(escRe(term), 'gi');
+  // Collect all text nodes in the element (skip script/style)
+  var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+    acceptNode: function(node) {
+      var p = node.parentNode;
+      if (!p) return NodeFilter.FILTER_REJECT;
+      var tag = p.tagName && p.tagName.toUpperCase();
+      if (tag === 'SCRIPT' || tag === 'STYLE' || tag === 'MARK') return NodeFilter.FILTER_REJECT;
+      return re.test(node.nodeValue) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_SKIP;
+    }
+  });
+  var nodes = [];
+  var n;
+  while ((n = walker.nextNode())) nodes.push(n);
+
+  for (var ni = 0; ni < nodes.length; ni++) {
+    var node = nodes[ni];
+    re.lastIndex = 0;
+    var text = node.nodeValue;
+    var parent = node.parentNode;
+    var frag = document.createDocumentFragment();
+    var last = 0, m;
+    re.lastIndex = 0;
+    while ((m = re.exec(text)) !== null) {
+      if (m.index > last) frag.appendChild(document.createTextNode(text.slice(last, m.index)));
+      var mark = document.createElement('mark');
+      mark.className = 'search-hl';
+      mark.textContent = m[0];
+      frag.appendChild(mark);
+      marks.push(mark);
+      last = m.index + m[0].length;
+    }
+    if (last < text.length) frag.appendChild(document.createTextNode(text.slice(last)));
+    parent.replaceChild(frag, node);
+  }
+  return marks;
+}
+
+function unwrapMark(mark) {
+  if (!mark.parentNode) return;
+  var frag = document.createDocumentFragment();
+  frag.appendChild(document.createTextNode(mark.textContent));
+  mark.parentNode.replaceChild(frag, mark);
+}
+
+/* ── Message builder ── */
+function buildMessage(msg, i) {
+  var wrap = document.createElement('div');
+  wrap.className = 'msg-wrap';
+  wrap.style.animationDelay = Math.min(i * 0.04, 0.5) + 's';
+
+  var gutter = document.createElement('div'); gutter.className = 'msg-gutter';
+  var avatar = document.createElement('div'); avatar.className = 'msg-avatar ' + msg.role;
+  avatar.textContent = msg.role === 'user' ? 'You' : 'GPT';
+  gutter.appendChild(avatar);
+
+  var body = document.createElement('div'); body.className = 'msg-body';
+  var roleLine = document.createElement('div'); roleLine.className = 'msg-role-line';
+  var roleEl = document.createElement('span'); roleEl.className = 'msg-role ' + msg.role;
+  roleEl.textContent = msg.role === 'user' ? 'You' : 'ChatGPT';
+  roleLine.appendChild(roleEl);
+  if (msg.time) {
+    var timeEl = document.createElement('span'); timeEl.className = 'msg-time';
+    timeEl.textContent = new Date(msg.time).toLocaleTimeString('en-US', {hour:'numeric', minute:'2-digit'});
+    roleLine.appendChild(timeEl);
+  }
+  body.appendChild(roleLine);
+
+  for (var b = 0; b < msg.blocks.length; b++) {
+    var block = msg.blocks[b];
+    if (block.type === 'text') {
+      var p = document.createElement('div'); p.className = 'msg-text';
+      p.innerHTML = renderMarkdown(block.text);
+      body.appendChild(p);
+    } else if (block.type === 'image') {
+      body.appendChild(buildImageBlock(block));
+    } else if (block.type === 'dalle_image') {
+      body.appendChild(buildDalleBlock(block));
+    } else if (block.type === 'audio_transcript') {
+      var a = document.createElement('div'); a.className = 'msg-audio';
+      a.textContent = '\uD83C\uDF99 ' + block.text;
+      body.appendChild(a);
+    }
+  }
+
+  if (DEBUG && msg.debugMeta && Object.keys(msg.debugMeta).length) {
+    var dbgEl = document.createElement('div'); dbgEl.className = 'debug-panel';
+    dbgEl.innerHTML = buildDebugHTML('Message metadata', msg.debugMeta, false);
+    body.appendChild(dbgEl);
+    hookDebugToggle(dbgEl);
+  }
+
+  wrap.appendChild(gutter);
+  wrap.appendChild(body);
+  return wrap;
+}
+
+function buildImageBlock(block) {
+  var wrapper = document.createElement('div'); wrapper.className = 'msg-image';
+  var img = document.createElement('img');
+  img.src = '/file/' + encodeURIComponent(block.fileId);
+  img.alt = 'Attached image'; img.loading = 'lazy';
+  img.addEventListener('click', function() { openLightbox(img.src); });
+  img.addEventListener('error', function() {
+    var m = document.createElement('div'); m.className = 'msg-image-missing';
+    m.textContent = '\u2298 image not in archive';
+    wrapper.replaceChild(m, img);
+  });
+  wrapper.appendChild(img);
+  return wrapper;
+}
+
+function buildDalleBlock(block) {
+  var wrap = document.createElement('div'); wrap.className = 'dalle-wrap';
+  var imgC = document.createElement('div'); imgC.className = 'dalle-img-container';
+  var img  = document.createElement('img');
+  img.src = '/file/' + encodeURIComponent(block.fileId);
+  img.alt = block.title || 'Generated image'; img.loading = 'lazy';
+  img.addEventListener('click', function() { openLightbox(img.src); });
+  img.addEventListener('error', function() {
+    var m = document.createElement('div'); m.className = 'msg-image-missing';
+    m.textContent = '\u2298 image not in archive';
+    wrap.replaceChild(m, imgC);
+  });
+  imgC.appendChild(img);
+  wrap.appendChild(imgC);
+
+  var label = document.createElement('div'); label.className = 'dalle-label';
+  if (block.title) {
+    var t = document.createElement('div'); t.className = 'dalle-title';
+    t.textContent = '\uD83E\uDD16 ' + block.title;
+    label.appendChild(t);
+  }
+  if (block.prompt) {
+    var tog = document.createElement('button'); tog.className = 'dalle-prompt-toggle';
+    tog.textContent = 'Show prompt';
+    var pt = document.createElement('div'); pt.className = 'dalle-prompt-text';
+    pt.textContent = block.prompt; pt.style.display = 'none';
+    tog.addEventListener('click', function() {
+      var open = pt.style.display !== 'none';
+      pt.style.display = open ? 'none' : 'block';
+      tog.textContent = open ? 'Show prompt' : 'Hide prompt';
+    });
+    label.appendChild(tog); label.appendChild(pt);
+  }
+  wrap.appendChild(label);
+  return wrap;
+}
+
+/* ── Debug ── */
+function buildDebugHTML(label, data, startOpen) {
+  var rows = '';
+  var keys = Object.keys(data).sort();
+  for (var i = 0; i < keys.length; i++) {
+    var k = keys[i], v = data[k];
+    var vs = typeof v === 'object' ? JSON.stringify(v, null, 2) : String(v);
+    rows += '<div class="debug-row"><span class="debug-key">' + esc(k) + '</span><span class="debug-val">' + esc(vs) + '</span></div>';
+  }
+  return '<div class="debug-header"><span class="debug-header-label">DEBUG: ' + esc(label) + '</span>'
+       + '<span class="debug-header-toggle">' + (startOpen ? '\u25BE' : '\u25B8') + '</span></div>'
+       + '<div class="debug-body' + (startOpen ? ' open' : '') + '">' + rows + '</div>';
+}
+function hookDebugToggle(el) {
+  var hdr = el.querySelector('.debug-header'), body = el.querySelector('.debug-body'), tog = el.querySelector('.debug-header-toggle');
+  if (!hdr) return;
+  hdr.addEventListener('click', function() {
+    var open = body.classList.toggle('open');
+    tog.textContent = open ? '\u25BE' : '\u25B8';
+  });
+}
+
+/* ── Utils ── */
+function renderMarkdown(raw) {
+  var s = raw.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  s = s.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+  s = s.replace(/\*(.+?)\*/g,     '<em>$1</em>');
+  s = s.replace(/\x60([^\x60]+)\x60/g, '<code>$1</code>');
+  return s;
+}
+function esc(s) { return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+function openLightbox(src) {
+  document.getElementById('lightbox-img').src = src;
+  document.getElementById('lightbox').classList.add('open');
+}
+document.getElementById('lightbox').addEventListener('click', function() {
+  document.getElementById('lightbox').classList.remove('open');
+});
+document.addEventListener('keydown', function(e) {
+  if (e.key === 'Escape') document.getElementById('lightbox').classList.remove('open');
+});
+
+/* ── Boot ── */
+init().catch(function(e) {
+  document.getElementById('conv-list').innerHTML =
+    '<div style="padding:18px;color:#c00;font-size:0.82rem">Error: ' + e.message + '</div>';
+});
+</script>
+</body>
+</html>
