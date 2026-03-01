@@ -1,2 +1,7 @@
 # chatgpt-export-viewer
-Cute lil node server for local exploration of ChatGPT archives
+
+Claude-coded utility fonavigating an export as of March 1 2026
+
+Saw [this one](https://github.com/alexeygrigorev/chatgpt-data-viewer/) from 3 weeks ago doesn't seem to work with the latest date format, so quickly vibed up a replacement.
+
+Support for projects, basic searching.
