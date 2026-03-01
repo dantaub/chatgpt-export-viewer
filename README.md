@@ -9,7 +9,7 @@ Support for projects, basic searching.
 # Usage
 
 ```
-# tested with node 24.12
+# tested with node 22.12
 
 node serve.js [directory with export]
 ```
